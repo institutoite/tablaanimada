@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tablas de Multiplicar</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --primary: rgb(38,186,165);
+      --secondary: rgb(55,95,122);
+      --bg: #eef7f6;
+      --card: #ffffff;
+      --line: rgba(55,95,122,0.16);
+      --text: #183244;
+      --soft: rgba(38,186,165,0.10);
+      --red-bg: #ffe4e6;
+      --red-border: #ef4444;
+      --red-text: #b91c1c;
+      --green-bg: #dcfce7;
+      --green-border: #22c55e;
+      --green-text: #166534;
+      --orange-bg: #fff7ed;
+      --orange-border: #fb923c;
+      --orange-text: #c2410c;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(180deg, rgba(38,186,165,0.12), rgba(55,95,122,0.08));
+      color: var(--text);
+      padding: 2px;
+    }
+
+    .phone {
+      width: 100%;
+      max-width: 430px;
+      height: 100dvh;
+      margin: 0 auto;
+      background: var(--card);
+      border-radius: 0;
+      border: 0;
+      box-shadow: none;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 2px;
+      padding: 1px 2px;
+      background: linear-gradient(135deg, var(--secondary), var(--primary));
+      z-index: 20;
+      flex-shrink: 0;
+    }
+
+    .control {
+      display: inline-flex;
+      align-items: center;
+      gap: 1px;
+      background: rgba(255,255,255,0.97);
+      padding: 1px 4px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.65);
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--secondary);
+      line-height: 1;
+      min-height: 18px;
+    }
+
+    .control input[type="checkbox"] {
+      width: 12px;
+      height: 12px;
+      margin: 0;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .layout {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      padding: 1px;
+      flex: 1;
+      align-content: start;
+    }
+
+    .table-card {
+      background: linear-gradient(180deg, #ffffff, var(--bg));
+      border: 1px solid rgba(55,95,122,0.10);
+      border-radius: 3px;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .table-title {
+      background: var(--secondary);
+      color: white;
+      text-align: center;
+      padding: 0;
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0;
+      line-height: 1.05;
+      min-height: 14px;
+    }
+
+    .mini-grid {
+      display: grid;
+      gap: 0;
+      padding: 0;
+    }
+
+    .cell {
+      position: relative;
+      min-height: 17px;
+      border-radius: 0;
+      border: 1px solid rgba(55,95,122,0.08);
+      background: #f8fbfb;
+      padding: 0 1px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 0.84rem;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      white-space: nowrap;
+      transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease, filter 0.25s ease;
+    }
+
+    .cell .expr,
+    .cell .result {
+      font-size: inherit;
+      margin: 0;
+      color: inherit;
+    }
+
+    .cell .result {
+      font-size: 0.66rem;
+      margin-top: 1px;
+    }
+
+    .cell.x1 {
+      background: var(--red-bg);
+      border-color: var(--red-border);
+      color: var(--red-text);
+      box-shadow: 0 0 0 1px rgba(239,68,68,0.12);
+    }
+
+    .cell.x10 {
+      background: var(--orange-bg);
+      border-color: var(--orange-border);
+      color: var(--orange-text);
+      box-shadow: 0 0 0 1px rgba(251,146,60,0.14);
+    }
+
+    .cell.hidden-duplicate {
+      opacity: 0.42;
+      filter: grayscale(0.08);
+      background: #f2f7f7;
+      color: rgba(24,50,68,0.75);
+    }
+
+    .cell.recip-active {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+      color: var(--text);
+      animation: pulseGreen 0.9s ease-in-out infinite alternate;
+      transform: scale(1.04);
+      z-index: 2;
+    }
+
+    .cell.recip-keep {
+      background: var(--red-bg);
+      border-color: var(--red-border);
+      color: #000000;
+      box-shadow: 0 0 0 2px rgba(239,68,68,0.10);
+      z-index: 3;
+    }
+
+    .cell.recip-show {
+      opacity: 1;
+      transform: scale(1);
+      background: var(--green-bg);
+      border-color: var(--green-border);
+      color: #000000;
+      box-shadow: 0 0 0 2px rgba(34,197,94,0.10);
+      z-index: 3;
+    }
+
+    .cell.recip-hide {
+      opacity: 0.38;
+      transform: scale(0.98);
+      background: #eef5f5;
+      color: rgba(24,50,68,0.78);
+    }
+
+    .cell.focused {
+      transform: scale(1.02);
+      box-shadow: 0 2px 6px rgba(38,186,165,0.18);
+    }
+
+    .row {
+      display: grid;
+      gap: 1px;
+    }
+
+    .row-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .row-4 {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    @keyframes pulseGreen {
+      from {
+        box-shadow: 0 0 0 0 rgba(38,186,165,0.18);
+      }
+      to {
+        box-shadow: 0 0 0 8px rgba(38,186,165,0.03);
+      }
+    }
+
+    @media (max-width: 420px) {
+      .phone {
+        border-radius: 0;
+        height: 100dvh;
+      }
+
+      .layout {
+        gap: 1px;
+        padding: 1px;
+      }
+
+      .mini-grid {
+        gap: 0;
+        padding: 0;
+      }
+
+      .table-title {
+        font-size: 0.78rem;
+        padding: 0;
+        min-height: 13px;
+      }
+
+      .cell {
+        min-height: 16px;
+        font-size: 0.78rem;
+        padding: 0 1px;
+      }
+
+      .cell .result {
+        font-size: inherit;
+      }
+
+      .control {
+        font-size: 0.78rem;
+        min-height: 17px;
+        padding: 1px 3px;
+      }
+    }
+
+      .table-title {
+        font-size: 0.78rem;
+        padding: 0;
+        min-height: 13px;
+      }
+
+      .cell {
+        min-height: 16px;
+        font-size: 0.78rem;
+        padding: 0 1px;
+      }
+
+      .cell .result {
+        font-size: inherit;
+      }
+
+      .control {
+        font-size: 0.78rem;
+        min-height: 17px;
+        padding: 1px 3px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <div class="controls">
+      <label class="control">
+        <input type="checkbox" id="toggleX1" />
+        <span>x1</span>
+      </label>
+      <label class="control">
+        <input type="checkbox" id="toggleX10" />
+        <span>x10</span>
+      </label>
+      <label class="control">
+        <input type="checkbox" id="toggleReciprocos" />
+        <span>rp</span>
+      </label>
+    </div>
+
+    <div class="layout" id="layout"></div>
+  </div>
+
+  <script>
+    const layout = document.getElementById('layout');
+    const toggleX1 = document.getElementById('toggleX1');
+    const toggleX10 = document.getElementById('toggleX10');
+    const toggleReciprocos = document.getElementById('toggleReciprocos');
+
+    const cells = [];
+    let animationInterval = null;
+    let reciprocalPairs = [];
+    let pairIndex = 0;
+
+    const tableGroups = [
+      [1, 2, 3, 4],
+      [5, 6, 7],
+      [8, 9, 10]
+    ];
+
+    function createTables() {
+      tableGroups.forEach(group => {
+        const row = document.createElement('div');
+        row.className = `row ${group.length === 4 ? 'row-4' : 'row-3'}`;
+
+        group.forEach(number => {
+          const card = document.createElement('div');
+          card.className = 'table-card';
+
+          const title = document.createElement('div');
+          title.className = 'table-title';
+          title.textContent = `x${number}`;
+
+          const miniGrid = document.createElement('div');
+          miniGrid.className = 'mini-grid';
+
+          for (let b = 1; b <= 10; b++) {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            cell.dataset.a = number;
+            cell.dataset.b = b;
+            cell.dataset.key = `${number}-${b}`;
+            cell.innerHTML = `<span class="expr">${number}×${b}</span><span class="result">=${number * b}</span>`;
+            miniGrid.appendChild(cell);
+            cells.push(cell);
+          }
+
+          card.appendChild(title);
+          card.appendChild(miniGrid);
+          row.appendChild(card);
+        });
+
+        layout.appendChild(row);
+      });
+
+      buildReciprocalPairs();
+      applyStates();
+    }
+
+    function buildReciprocalPairs() {
+      reciprocalPairs = [];
+      for (let a = 2; a <= 9; a++) {
+        for (let b = a + 1; b <= 9; b++) {
+          const first = getCell(a, b);
+          const second = getCell(b, a);
+          if (first && second) {
+            reciprocalPairs.push([first, second]);
+          }
+        }
+      }
+    }
+
+    function getCell(a, b) {
+      return cells.find(cell => Number(cell.dataset.a) === a && Number(cell.dataset.b) === b);
+    }
+
+    function clearAllHighlights() {
+      cells.forEach(cell => {
+        cell.classList.remove('x1', 'x10', 'hidden-duplicate', 'recip-active', 'recip-keep', 'recip-show', 'recip-hide', 'focused');
+      });
+    }
+
+    function applyStates() {
+      clearAllHighlights();
+
+      cells.forEach(cell => {
+        const a = Number(cell.dataset.a);
+        const b = Number(cell.dataset.b);
+
+        if (toggleX1.checked && (a === 1 || b === 1)) {
+          cell.classList.add('x1');
+        }
+
+        if (toggleX10.checked && (a === 10 || b === 10)) {
+          cell.classList.add('x10');
+        }
+      });
+
+      if (toggleReciprocos.checked) {
+        cells.forEach(cell => {
+          const a = Number(cell.dataset.a);
+          const b = Number(cell.dataset.b);
+          const isBy1 = a === 1 || b === 1;
+          const isBy10 = a === 10 || b === 10;
+          const isDiagonal = a === b;
+          const isRepeatedReciprocal = a > 1 && a < 10 && b > 1 && b < 10 && a > b;
+
+          if ((isBy1 || isBy10) && !isDiagonal) {
+            cell.classList.add('hidden-duplicate');
+          }
+
+          if (isRepeatedReciprocal) {
+            cell.classList.add('recip-hide');
+          }
+        });
+
+        startReciprocalAnimation();
+      } else {
+        stopReciprocalAnimation();
+      }
+    }
+
+    function startReciprocalAnimation() {
+      stopReciprocalAnimation();
+      if (!reciprocalPairs.length) return;
+      runReciprocalStep();
+      animationInterval = setInterval(runReciprocalStep, 1400);
+    }
+
+    function runReciprocalStep() {
+      reciprocalPairs.forEach(([c1, c2]) => {
+        c1.classList.remove('recip-active', 'focused');
+        c2.classList.remove('recip-active', 'focused');
+      });
+
+      const [first, second] = reciprocalPairs[pairIndex];
+
+      first.classList.remove('hidden-duplicate', 'recip-hide');
+      second.classList.remove('hidden-duplicate', 'recip-hide');
+
+      first.classList.add('recip-active', 'focused');
+      second.classList.add('recip-active', 'focused');
+
+      setTimeout(() => {
+        first.classList.remove('recip-active', 'focused');
+        second.classList.remove('recip-active', 'focused');
+        first.classList.add('recip-keep');
+        second.classList.add('recip-show');
+      }, 750);
+
+      pairIndex = (pairIndex + 1) % reciprocalPairs.length;
+    }
+
+    function stopReciprocalAnimation() {
+      if (animationInterval) {
+        clearInterval(animationInterval);
+        animationInterval = null;
+      }
+      reciprocalPairs.forEach(([c1, c2]) => {
+        c1.classList.remove('recip-active', 'recip-keep', 'recip-show', 'recip-hide', 'focused');
+        c2.classList.remove('recip-active', 'recip-keep', 'recip-show', 'recip-hide', 'focused');
+      });
+      pairIndex = 0;
+      clearAllHighlights();
+
+      cells.forEach(cell => {
+        const a = Number(cell.dataset.a);
+        const b = Number(cell.dataset.b);
+
+        if (toggleX1.checked && (a === 1 || b === 1)) {
+          cell.classList.add('x1');
+        }
+
+        if (toggleX10.checked && (a === 10 || b === 10)) {
+          cell.classList.add('x10');
+        }
+      });
+    }
+
+    toggleX1.addEventListener('change', applyStates);
+    toggleX10.addEventListener('change', applyStates);
+    toggleReciprocos.addEventListener('change', applyStates);
+
+    createTables();
+  </script>
+</body>
+</html>
